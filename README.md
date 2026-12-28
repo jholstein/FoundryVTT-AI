@@ -99,15 +99,16 @@ docker-compose logs -f
 1. Select a scene in the Scene Directory
 2. Click the "AI Generator" button
 3. Enter a prompt like "A medieval castle with stone walls"
-4. Click "Generate Scene"
-5. Wait for the pipeline to complete
+4. Select your grid type (square, horizontal hex, vertical hex, or isometric)
+5. Click "Generate Scene"
+6. Wait for the pipeline to complete
 
 ### 6. What Gets Created
 
 The pipeline creates a complete Foundry VTT scene with:
 - **Background image** from the AI generation
 - **Wall objects** imported from edge detection
-- **Grid settings** configured for 5ft squares
+- **Grid settings** configured to your selected grid type
 - **Lighting and fog settings** configured
 
 You can immediately start playing in your new scene!
