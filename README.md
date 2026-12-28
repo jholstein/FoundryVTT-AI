@@ -1,9 +1,16 @@
 # Foundry VTT AI - Scene Generator
 
 An AI-powered pipeline for generating Foundry VTT scenes from text prompts. This module automatically:
-1. Generates images from text prompts using AI image models (DALL-E, Stability AI, or local models)
+1. Generates images from text prompts using AI image models (DALL-E, Stability AI, or local ComfyUI)
 2. Detects edges/walls in the generated image
 3. Imports the wall data into your Foundry VTT scene
+
+## Features
+
+- **Local AI with ComfyUI**: Run image generation on your own machine
+- **Cloud AI**: Use OpenAI DALL-E or Stability AI when needed
+- **Automatic Scene Creation**: Scenes are created with background image AND walls included
+- **Edge Detection**: Converts images to Foundry VTT wall objects
 
 ## Architecture
 
@@ -30,9 +37,16 @@ The system uses a Docker-based microservices architecture with a coordinator hyp
 
 - Docker and Docker Compose installed
 - Foundry VTT instance running (default: http://localhost:3000)
-- API keys (optional, for external models):
+- API keys (optional):
   - OpenAI API key (for DALL-E)
   - Stability AI API key (for Stable Diffusion)
+
+### For ComfyUI (Local AI)
+
+ComfyUI runs as a Docker container. No additional setup needed.
+
+- ComfyUI is automatically started with the other services
+- Uses `ghcr.io/comfyanonymous/commuity:latest` image
 
 ## Quick Start
 
@@ -46,7 +60,21 @@ cd /workspace/project/FoundryVTT-AI
 cp .env.example .env
 ```
 
-### 2. Start Services
+### 2. Configure Environment (Optional)
+
+Copy `.env.example` to `.env` and set your preferences:
+
+```bash
+# For ComfyUI (local AI - default)
+MODEL_NAME=stub
+IMAGE_GEN_MODE=comfyui
+
+# For cloud models
+# IMAGE_GEN_MODE=openai
+# IMAGE_GEN_API_KEY=sk-your-openai-key
+```
+
+### 3. Start Services
 
 ```bash
 # Start all services
@@ -59,20 +87,30 @@ docker-compose ps
 docker-compose logs -f
 ```
 
-### 3. Configure Foundry VTT
+### 4. Configure Foundry VTT
 
 1. Open Foundry VTT as GM
 2. Go to Settings → System
 3. Set the Coordinator URL to your Docker host IP (e.g., `http://localhost:8000`)
 4. Select your default model (stub for testing)
 
-### 4. Generate a Scene
+### 5. Generate a Scene
 
 1. Select a scene in the Scene Directory
 2. Click the "AI Generator" button
 3. Enter a prompt like "A medieval castle with stone walls"
 4. Click "Generate Scene"
 5. Wait for the pipeline to complete
+
+### 6. What Gets Created
+
+The pipeline creates a complete Foundry VTT scene with:
+- **Background image** from the AI generation
+- **Wall objects** imported from edge detection
+- **Grid settings** configured for 5ft squares
+- **Lighting and fog settings** configured
+
+You can immediately start playing in your new scene!
 
 ## Pipeline Workflow
 
@@ -125,6 +163,7 @@ Generates images from prompts using:
 - **Stub Mode**: Placeholder images (default, no API key needed)
 - **OpenAI DALL-E**: Real DALL-E 3 images
 - **Stability AI**: Real Stable Diffusion images
+- **ComfyUI**: Local image generation on your machine (port 8188)
 
 ### Edge Detection Service (Port 8002)
 
@@ -195,6 +234,15 @@ The system works in "stub mode" by default, which:
 - Creates synthetic wall data
 - Doesn't require API keys
 - Perfect for testing and development
+
+### Using ComfyUI Locally
+
+If you want to use ComfyUI without Docker:
+
+1. Download ComfyUI from https://github.com/comfyanonymous/ComfyUI
+2. Run `python main.py --port 8188`
+3. Set `IMAGE_GEN_MODE=comfyui` and `COMFYUI_URL=http://localhost:8188`
+4. The ComfyUI container in docker-compose runs this automatically
 
 ### Build Images
 

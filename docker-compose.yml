@@ -20,7 +20,7 @@ services:
     networks:
       - foundry-ai-network
 
-  # Image Generation Service
+  # Image Generation Service (supports both cloud and local models)
   image-gen:
     build:
       context: ./services/image-gen
@@ -28,10 +28,30 @@ services:
     ports:
       - "8001:8001"
     environment:
-      - MODEL_NAME=stabilityai/stable-diffusion-xl-base-1.0
+      - MODEL_NAME=${MODEL_NAME:-stub}
+      - MODE=${IMAGE_GEN_MODE:-stub}  # stub, openai, stability, comfyui
+      - COMFYUI_URL=http://comfyui:8188
       - API_KEY=${IMAGE_GEN_API_KEY:-}
+    depends_on:
+      - comfyui
     networks:
       - foundry-ai-network
+
+  # ComfyUI - Local AI image generation
+  comfyui:
+    image: ghcr.io/comfyanonymous/commuity:latest
+    ports:
+      - "8188:8188"
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - comfyui-data:/app/ComfyUI/custom_nodes
+      - comfyui-input:/app/ComfyUI/input
+      - comfyui-output:/app/ComfyUI/output
+      - ./custom-nodes:/app/ComfyUI/custom_nodes
+    networks:
+      - foundry-ai-network
+    restart: unless-stopped
 
   # Edge Detection Service
   edge-detection:
@@ -51,7 +71,7 @@ services:
     ports:
       - "8003:8003"
     environment:
-      - FOUNDRY_URL=http://localhost:3000
+      - FOUNDRY_URL=http://host.docker.internal:3000
       - API_KEY=${FOUNDRY_API_KEY:-}
     networks:
       - foundry-ai-network
@@ -59,3 +79,8 @@ services:
 networks:
   foundry-ai-network:
     driver: bridge
+
+volumes:
+  comfyui-data:
+  comfyui-input:
+  comfyui-output:
