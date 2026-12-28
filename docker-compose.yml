@@ -7,11 +7,11 @@ services:
       context: ./coordinator
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8001:8001"
     environment:
-      - IMAGE_GEN_URL=http://image-gen:8001
-      - EDGE_DETECTION_URL=http://edge-detection:8002
-      - FOUNDRY_API_URL=http://foundry-gateway:8003
+      - IMAGE_GEN_URL=http://image-gen:8002
+      - EDGE_DETECTION_URL=http://edge-detection:8003
+      - FOUNDRY_API_URL=http://foundry-gateway:8004
       - LOG_LEVEL=INFO
     depends_on:
       - image-gen
@@ -26,7 +26,7 @@ services:
       context: ./services/image-gen
       dockerfile: Dockerfile
     ports:
-      - "8001:8001"
+      - "8002:8002"
     environment:
       - MODEL_NAME=${MODEL_NAME:-stub}
       - MODE=${IMAGE_GEN_MODE:-stub}  # stub, openai, stability, comfyui
@@ -59,7 +59,7 @@ services:
       context: ./services/edge-detection
       dockerfile: Dockerfile
     ports:
-      - "8002:8002"
+      - "8003:8003"
     networks:
       - foundry-ai-network
 
@@ -69,7 +69,7 @@ services:
       context: ./services/foundry-gateway
       dockerfile: Dockerfile
     ports:
-      - "8003:8003"
+      - "8004:8004"
     environment:
       - FOUNDRY_URL=http://host.docker.internal:3000
       - API_KEY=${FOUNDRY_API_KEY:-}

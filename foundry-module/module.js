@@ -12,7 +12,7 @@ import { DialogV1 } from '../../../lib/applications/dialogv1.js';
 
 // Configuration
 const CONFIG = {
-  coordinatorUrl: window.game.settings.get('foundry-ai', 'coordinatorUrl') || 'http://localhost:8000',
+  coordinatorUrl: window.game.settings.get('foundry-ai', 'coordinatorUrl') || 'http://localhost:8001',
   defaultModel: window.game.settings.get('foundry-ai', 'defaultModel') || 'stub',
   defaultGridSize: window.game.settings.get('foundry-ai', 'defaultGridSize') || 50
 };
