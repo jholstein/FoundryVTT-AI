@@ -1,0 +1,69 @@
+<div class="foundry-ai-container">
+  <div class="foundry-ai-header">
+    <h2 class="foundry-ai-title">
+      <span class="icon">🤖</span>
+      AI Scene Generator
+    </h2>
+  </div>
+  
+  <div class="foundry-ai-body">
+    <div class="foundry-ai-prompt-group">
+      <label for="prompt">Prompt:</label>
+      <textarea 
+        id="prompt" 
+        class="foundry-ai-prompt-input" 
+        placeholder="Enter your scene description here...
+Examples:
+- A medieval castle with stone walls
+- A futuristic city with glass buildings
+- A cozy cottage in a forest"
+      ></textarea>
+    </div>
+
+    <div class="foundry-ai-options">
+      <div class="foundry-ai-option">
+        <label for="model">Model:</label>
+        <select id="model" class="foundry-ai-select">
+          <option value="stub">Stub (Testing)</option>
+          <option value="openai">OpenAI DALL-E</option>
+          <option value="stability">Stability AI</option>
+        </select>
+      </div>
+
+      <div class="foundry-ai-option">
+        <label for="gridSize">Grid Size:</label>
+        <input 
+          type="number" 
+          id="gridSize" 
+          value="50" 
+          min="10" 
+          max="200" 
+          step="10"
+          class="foundry-ai-number"
+        >
+      </div>
+    </div>
+
+    <div class="foundry-ai-actions">
+      <button class="foundry-ai-btn foundry-ai-btn-secondary">
+        <span class="btn-icon">✖</span>
+        <span>Cancel</span>
+      </button>
+      <button class="foundry-ai-btn foundry-ai-btn-primary" disabled>
+        <span class="btn-spinner" style="display:none;">⏳</span>
+        <span>Generate Scene</span>
+      </button>
+    </div>
+
+    <div class="foundry-ai-status">
+      <div class="foundry-ai-progress">
+        <div class="foundry-ai-progress-bar" id="progressBar"></div>
+      </div>
+      <div class="foundry-ai-log" id="log"></div>
+    </div>
+
+    <div class="foundry-ai-preview">
+      <p>No image preview available</p>
+    </div>
+  </div>
+</div>

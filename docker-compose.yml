@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Coordinator/Hypervisor - Orchestrates the entire pipeline
+  coordinator:
+    build:
+      context: ./coordinator
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - IMAGE_GEN_URL=http://image-gen:8001
+      - EDGE_DETECTION_URL=http://edge-detection:8002
+      - FOUNDRY_API_URL=http://foundry-gateway:8003
+      - LOG_LEVEL=INFO
+    depends_on:
+      - image-gen
+      - edge-detection
+      - foundry-gateway
+    networks:
+      - foundry-ai-network
+
+  # Image Generation Service
+  image-gen:
+    build:
+      context: ./services/image-gen
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - MODEL_NAME=stabilityai/stable-diffusion-xl-base-1.0
+      - API_KEY=${IMAGE_GEN_API_KEY:-}
+    networks:
+      - foundry-ai-network
+
+  # Edge Detection Service
+  edge-detection:
+    build:
+      context: ./services/edge-detection
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    networks:
+      - foundry-ai-network
+
+  # Foundry API Gateway
+  foundry-gateway:
+    build:
+      context: ./services/foundry-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - FOUNDRY_URL=http://localhost:3000
+      - API_KEY=${FOUNDRY_API_KEY:-}
+    networks:
+      - foundry-ai-network
+
+networks:
+  foundry-ai-network:
+    driver: bridge
