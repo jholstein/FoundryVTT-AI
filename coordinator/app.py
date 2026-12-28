@@ -94,6 +94,14 @@ def process_with_agent(task_type, task_id, data):
             )
             result = response.json()
         
+        elif task_type == 'foundry-create-scene':
+            response = requests.post(
+                f"{FOUNDRY_API_URL}/create-scene",
+                json=data,
+                timeout=60
+            )
+            result = response.json()
+        
         elif task_type == 'foundry-import':
             response = requests.post(
                 f"{FOUNDRY_API_URL}/import",
@@ -129,6 +137,7 @@ def pipeline():
     """
     Main pipeline endpoint.
     Processes a prompt through the full AI workflow.
+    Creates a scene with image background and walls.
     """
     data = request.get_json()
     
@@ -137,6 +146,7 @@ def pipeline():
     
     prompt = data['prompt']
     scene_id = data.get('scene_id', str(uuid.uuid4()))
+    scene_name = data.get('scene_name', f'AI-Generated Scene {datetime.now().strftime("%Y-%m-%d %H:%M")}')
     options = data.get('options', {})
     
     task_id = str(uuid.uuid4())
@@ -144,7 +154,7 @@ def pipeline():
     
     try:
         # Step 1: Image Generation
-        logger.info(f"Agent 1/3: Image generation")
+        logger.info(f"Agent 1/4: Image generation")
         image_result = process_with_agent(
             'image-gen',
             task_id,
@@ -158,7 +168,7 @@ def pipeline():
         logger.info(f"Generated image: {image_url}")
         
         # Step 2: Edge Detection
-        logger.info(f"Agent 2/3: Edge detection")
+        logger.info(f"Agent 2/4: Edge detection")
         edge_result = process_with_agent(
             'edge-detection',
             task_id,
@@ -168,8 +178,21 @@ def pipeline():
         wall_coordinates = edge_result.get('walls', [])
         logger.info(f"Detected {len(wall_coordinates)} walls")
         
-        # Step 3: Foundry Import
-        logger.info(f"Agent 3/3: Foundry import")
+        # Step 3: Create Foundry scene with image + walls
+        logger.info(f"Agent 3/4: Create scene with background and walls")
+        scene_result = process_with_agent(
+            'foundry-create-scene',
+            task_id,
+            {
+                'scene_id': scene_id,
+                'scene_name': scene_name,
+                'background_url': image_url,
+                'walls': wall_coordinates
+            }
+        )
+        
+        # Step 4: Import additional wall data
+        logger.info(f"Agent 4/4: Import walls to scene")
         import_result = process_with_agent(
             'foundry-import',
             task_id,
@@ -184,9 +207,11 @@ def pipeline():
             'status': 'success',
             'task_id': task_id,
             'scene_id': scene_id,
+            'scene_name': scene_name,
             'prompt': prompt,
             'image_url': image_url,
             'wall_count': len(wall_coordinates),
+            **scene_result,
             **import_result
         })
     

@@ -79,43 +79,11 @@ def import_to_foundry(scene_id, walls, original_image=None):
         )
         
         if scene_response.status_code == 404:
-            # Scene doesn't exist, create it first
-            logger.info(f"Scene {scene_id} not found, creating...")
-            
-            scene_data = {
-                'name': f'AI-Generated Scene {scene_id[:8]}',
-                'background': original_image or '',
-                'grid': 50,
-                'gridType': 1,  # Square grid
-                'gridDistance': 5,  # 5 feet per grid
-                'gridUnits': 'ft',
-                'padding': 1,
-                'gridScale': 1,
-                'wallHeight': 20,
-                ' darkness': 0,
-                'palette': '#000000',
-                'ambientLight': {'x': 0, 'y': 0, 'color': '#ffffff', 'angle': 360, 'distance': 0, 'dim': 0, 'saturation': 0, 'shadows': 0},
-                'lightingThreshold': 0.5,
-                'fogColor': '#000000',
-                'fogDensity': 0.5,
-                'fogLimit': 0,
-                'fogThreshold': 0,
-                'weather': None
-            }
-            
-            create_response = requests.post(
-                f"{FOUNDRY_URL}/api/scenes",
-                headers={'Authorization': f'Bearer {API_KEY}'},
-                json=scene_data,
-                timeout=30
-            )
-            
-            if create_response.status_code != 200:
-                logger.error(f"Failed to create scene: {create_response.text}")
-                return {'error': 'Failed to create scene'}
-            
-            logger.info(f"Created scene: {scene_id}")
+            # Scene doesn't exist, create it with background and walls
+            logger.info(f"Scene {scene_id} not found, creating with background and walls...")
+            return create_scene_with_walls(scene_id, original_image, walls)
         
+        # Scene exists, just add walls
         # Get existing walls in the scene
         walls_response = requests.get(
             f"{FOUNDRY_URL}/api/scenes/{scene_id}/walls",
@@ -158,6 +126,80 @@ def import_to_foundry(scene_id, walls, original_image=None):
         raise
 
 
+def create_scene_with_walls(scene_id, background_url, walls):
+    """Create a new scene with background image and walls."""
+    try:
+        scene_data = {
+            'name': f'AI-Generated Scene {scene_id[:8]}',
+            'background': background_url or '',
+            'grid': 50,
+            'gridType': 1,
+            'gridDistance': 5,
+            'gridUnits': 'ft',
+            'padding': 1,
+            'gridScale': 1,
+            'wallHeight': 20,
+            'darkness': 0,
+            'palette': '#000000',
+            'ambientLight': {'x': 0, 'y': 0, 'color': '#ffffff', 'angle': 360, 'distance': 0, 'dim': 0, 'saturation': 0, 'shadows': 0},
+            'lightingThreshold': 0.5,
+            'fogColor': '#000000',
+            'fogDensity': 0.5,
+            'fogLimit': 0,
+            'fogThreshold': 0,
+            'walls': [],
+            'tokens': [],
+            'drawings': [],
+            'notes': [],
+            'templates': []
+        }
+        
+        create_response = requests.post(
+            f"{FOUNDRY_URL}/api/scenes",
+            headers={'Authorization': f'Bearer {API_KEY}'},
+            json=scene_data,
+            timeout=60
+        )
+        
+        if create_response.status_code != 200:
+            logger.error(f"Failed to create scene: {create_response.text}")
+            raise Exception(f"Failed to create scene: {create_response.text}")
+        
+        scene = create_response.json()
+        created_scene_id = scene.get('_id', scene_id)
+        
+        logger.info(f"Created scene: {created_scene_id} with background")
+        
+        # Add walls to the scene
+        wall_objects = []
+        for i, wall_coords in enumerate(walls):
+            wall_objects.extend(create_wall_object(wall_coords, created_scene_id, i))
+        
+        # Update scene with walls
+        update_response = requests.patch(
+            f"{FOUNDRY_URL}/api/scenes/{created_scene_id}",
+            headers={'Authorization': f'Bearer {API_KEY}'},
+            json={'walls': wall_objects},
+            timeout=60
+        )
+        
+        if update_response.status_code != 200:
+            logger.error(f"Failed to add walls: {update_response.text}")
+            raise Exception(f"Failed to add walls: {update_response.text}")
+        
+        return {
+            'status': 'success',
+            'scene_id': created_scene_id,
+            'background_url': background_url,
+            'wall_count': len(wall_objects),
+            'timestamp': datetime.now().isoformat()
+        }
+    
+    except Exception as e:
+        logger.error(f"Scene creation error: {str(e)}")
+        raise
+
+
 @app.route('/import', methods=['POST'])
 def import_walls():
     """Import wall data into Foundry VTT."""
@@ -180,6 +222,33 @@ def import_walls():
     
     except Exception as e:
         logger.error(f"Import error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/create-scene', methods=['POST'])
+def create_scene():
+    """Create a new scene with background and walls."""
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body is required'}), 400
+    
+    scene_id = data.get('scene_id')
+    scene_name = data.get('scene_name', f'AI-Generated Scene {datetime.now().strftime("%Y-%m-%d %H:%M")}')
+    background_url = data.get('background_url')
+    walls = data.get('walls', [])
+    
+    if not scene_id:
+        return jsonify({'error': 'Scene ID is required'}), 400
+    
+    logger.info(f"Creating scene {scene_id} with background and {len(walls)} walls")
+    
+    try:
+        result = create_scene_with_walls(scene_id, background_url, walls)
+        return jsonify(result)
+    
+    except Exception as e:
+        logger.error(f"Scene creation error: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
 

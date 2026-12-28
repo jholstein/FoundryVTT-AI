@@ -25,8 +25,9 @@ app = Flask(__name__)
 
 # Configuration
 MODEL_NAME = os.getenv('MODEL_NAME', 'dalle-3')
-MODE = os.getenv('MODE', 'stub')  # stub, openai, stability
+MODE = os.getenv('MODE', 'stub')  # stub, openai, stability, comfyui
 API_KEY = os.getenv('API_KEY', '')
+COMFYUI_URL = os.getenv('COMFYUI_URL', 'http://localhost:8188')
 
 # Stub directory for testing
 STUB_DIR = '/app/stub_images'
@@ -150,6 +151,41 @@ def generate_with_stability(prompt, scene_id):
         raise
 
 
+def generate_with_comfyui(prompt, scene_id):
+    """Generate image using ComfyUI local instance."""
+    try:
+        # Submit workflow to ComfyUI
+        workflow = {
+            "prompt": prompt,
+            "width": 1024,
+            "height": 576,
+            "steps": 30,
+            "cfg_scale": 7.0
+        }
+        
+        response = requests.post(
+            f"{COMFYUI_URL}/generate",
+            json=workflow,
+            timeout=120
+        )
+        
+        if response.status_code != 200:
+            raise Exception(f"ComfyUI API error: {response.text}")
+        
+        result = response.json()
+        image_url = result.get('image_url', result.get('image_path'))
+        
+        return {
+            'image_url': image_url,
+            'model': 'ComfyUI',
+            'timestamp': datetime.now().isoformat()
+        }
+    
+    except Exception as e:
+        logger.error(f"ComfyUI generation error: {str(e)}")
+        raise
+
+
 @app.route('/generate', methods=['POST'])
 def generate():
     """Generate an image from a prompt."""
@@ -174,6 +210,8 @@ def generate():
             if not API_KEY:
                 return jsonify({'error': 'API key required for Stability mode'}), 400
             result = generate_with_stability(prompt, scene_id)
+        elif MODE == 'comfyui':
+            result = generate_with_comfyui(prompt, scene_id)
         else:
             return jsonify({'error': f'Unknown mode: {MODE}'}), 400
         
