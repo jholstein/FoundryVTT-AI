@@ -60,8 +60,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8003:8003"
+    environment:
+      - LOG_LEVEL=DEBUG
     networks:
       - foundry-ai-network
+    restart: unless-stopped
 
   # Foundry API Gateway
   foundry-gateway:
