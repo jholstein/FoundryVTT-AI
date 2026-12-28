@@ -37,9 +37,9 @@ services:
     networks:
       - foundry-ai-network
 
-  # ComfyUI - Local AI image generation
+  # ComfyUI - Local AI image generation (ROCm version)
   comfyui:
-    image: ghcr.io/comfyanonymous/commuity:latest
+    image: corundex/comfyui-rocm:latest
     ports:
       - "8188:8188"
     environment:
