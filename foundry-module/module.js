@@ -113,6 +113,7 @@ export class FoundryAIWindow extends ApplicationV1 {
     const prompt = this.element.find('#prompt').val();
     const model = this.element.find('#model').val();
     const gridSize = parseInt(this.element.find('#gridSize').val());
+    const gridType = parseInt(this.element.find('#gridType').val());
     
     if (!prompt || prompt.trim().length === 0) {
       ui.notifications.error('Please enter a prompt');
@@ -125,30 +126,33 @@ export class FoundryAIWindow extends ApplicationV1 {
 
     try {
       // Step 1: Image Generation
-      this.logStatus('Step 1/3: Generating image...', 'info');
+      this.logStatus('Step 1/4: Generating image...', 'info');
       const imageData = await this.callCoordinator('/pipeline', {
         prompt: prompt,
         model: model,
-        scene_id: this.sceneId || foundry.utils.randomID()
+        scene_id: this.sceneId || foundry.utils.randomID(),
+        grid_size: gridSize,
+        grid_type: gridType
       });
 
       this.currentImage = imageData.image_url;
-      this.logStatus(`Step 1/3: Image generated (${imageData.wall_count} walls)`, 'success');
+      this.logStatus(`Step 1/4: Image generated (${imageData.wall_count} walls)`, 'success');
 
       // Step 2: Display generated image
       this.renderPreview(imageData.image_url);
 
       // Step 3: Import walls
-      this.logStatus('Step 3/3: Importing walls to scene...', 'info');
+      this.logStatus('Step 3/4: Creating scene with walls...', 'info');
       const scene = await this.getCurrentScene();
       
       if (!scene) {
         throw new Error('No active scene found. Please select a scene first.');
       }
 
-      this.logStatus(`Step 3/3: Walls imported successfully!`, 'success');
+      // Step 4: Complete
+      this.logStatus('Step 4/4: Scene complete!', 'success');
       
-      ui.notifications.info(`AI Scene Generated!\nPrompt: ${prompt}\nWalls: ${imageData.wall_count}`);
+      ui.notifications.info(`AI Scene Generated!\nPrompt: ${prompt}\nWalls: ${imageData.wall_count}\nGrid: ${gridType === 1 ? 'Square' : gridType === 2 ? 'Horizontal Hex' : gridType === 3 ? 'Vertical Hex' : 'Isometric'}`);
 
     } catch (error) {
       this.logStatus(`Error: ${error.message}`, 'error');

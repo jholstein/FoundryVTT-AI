@@ -68,7 +68,7 @@ def create_wall_object(wall_coords, scene_id, wall_id):
     return walls
 
 
-def import_to_foundry(scene_id, walls, original_image=None):
+def import_to_foundry(scene_id, walls, original_image=None, grid_size=None, grid_type=None):
     """Import walls into a Foundry VTT scene."""
     try:
         # Get the scene from Foundry
@@ -81,7 +81,7 @@ def import_to_foundry(scene_id, walls, original_image=None):
         if scene_response.status_code == 404:
             # Scene doesn't exist, create it with background and walls
             logger.info(f"Scene {scene_id} not found, creating with background and walls...")
-            return create_scene_with_walls(scene_id, original_image, walls)
+            return create_scene_with_walls(scene_id, original_image, walls, grid_size, grid_type)
         
         # Scene exists, just add walls
         # Get existing walls in the scene
@@ -126,14 +126,14 @@ def import_to_foundry(scene_id, walls, original_image=None):
         raise
 
 
-def create_scene_with_walls(scene_id, background_url, walls):
+def create_scene_with_walls(scene_id, background_url, walls, grid_size=50, grid_type=1):
     """Create a new scene with background image and walls."""
     try:
         scene_data = {
             'name': f'AI-Generated Scene {scene_id[:8]}',
             'background': background_url or '',
-            'grid': 50,
-            'gridType': 1,
+            'grid': grid_size,
+            'gridType': grid_type,
             'gridDistance': 5,
             'gridUnits': 'ft',
             'padding': 1,
@@ -237,6 +237,8 @@ def create_scene():
     scene_name = data.get('scene_name', f'AI-Generated Scene {datetime.now().strftime("%Y-%m-%d %H:%M")}')
     background_url = data.get('background_url')
     walls = data.get('walls', [])
+    grid_size = data.get('grid_size', 50)
+    grid_type = data.get('grid_type', 1)  # 1=square, 2=horizontal hex, 3=vertical hex, 4=isometric
     
     if not scene_id:
         return jsonify({'error': 'Scene ID is required'}), 400
@@ -244,7 +246,7 @@ def create_scene():
     logger.info(f"Creating scene {scene_id} with background and {len(walls)} walls")
     
     try:
-        result = create_scene_with_walls(scene_id, background_url, walls)
+        result = create_scene_with_walls(scene_id, background_url, walls, grid_size, grid_type)
         return jsonify(result)
     
     except Exception as e:

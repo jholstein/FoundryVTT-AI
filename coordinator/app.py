@@ -147,6 +147,8 @@ def pipeline():
     prompt = data['prompt']
     scene_id = data.get('scene_id', str(uuid.uuid4()))
     scene_name = data.get('scene_name', f'AI-Generated Scene {datetime.now().strftime("%Y-%m-%d %H:%M")}')
+    grid_size = data.get('grid_size', 50)
+    grid_type = data.get('grid_type', 1)  # 1=square, 2=horizontal hex, 3=vertical hex, 4=isometric
     options = data.get('options', {})
     
     task_id = str(uuid.uuid4())
@@ -158,7 +160,7 @@ def pipeline():
         image_result = process_with_agent(
             'image-gen',
             task_id,
-            {'prompt': prompt, 'scene_id': scene_id, **options}
+            {'prompt': prompt, 'scene_id': scene_id, 'grid_size': grid_size, 'grid_type': grid_type, **options}
         )
         
         image_url = image_result.get('image_url')
@@ -187,7 +189,9 @@ def pipeline():
                 'scene_id': scene_id,
                 'scene_name': scene_name,
                 'background_url': image_url,
-                'walls': wall_coordinates
+                'walls': wall_coordinates,
+                'grid_size': grid_size,
+                'grid_type': grid_type
             }
         )
         
