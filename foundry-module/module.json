@@ -1,0 +1,33 @@
+{
+  "id": "foundry-ai",
+  "title": "Foundry VTT AI Image Pipeline",
+  "description": "Generate scenes from prompts with AI image generation, edge detection, and automatic wall import",
+  "version": "1.0.0",
+  "author": "OpenHands",
+  "authors": [
+    {
+      "name": "OpenHands",
+      "url": "https://github.com/OpenHands"
+    }
+  ],
+  "dependencies": {},
+  "esmodules": [
+    "module.js"
+  ],
+  "styles": [
+    "styles.css"
+  ],
+  "templates": [
+    "templates/window.html"
+  ],
+  "languages": [],
+  "packs": [],
+  "system": [],
+  "compatibility": {
+    "minimum": "11",
+    "verified": "11"
+  },
+  "url": "https://github.com/OpenHands/FoundryVTT-AI",
+  "manifest": "https://raw.githubusercontent.com/OpenHands/FoundryVTT-AI/main/module.json",
+  "download": "https://github.com/OpenHands/FoundryVTT-AI/archive/main.zip"
+}
